@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Equipe | irmandadefestcar</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="login"><div class="wrap" style="max-width:380px">
+  <h2>Área da equipe</h2><p class="lead">Digite a senha de acesso.</p>
+  <label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password">
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="btn" id="entrar" style="width:100%">Entrar</button>
+</div></section>
+
+<section id="app" class="panel" hidden><div class="wrap">
+  <h2>Controle de ingressos</h2>
+  <div class="sum"><div><b id="sVend">0</b>vendidos</div><div><b id="sDisp">0</b>disponíveis</div><div><b id="sFat">R$ 0</b>arrecadado</div></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Lote</th><th>Vendidos</th><th>Reservados</th><th>Disponíveis</th><th>Valor (R$)</th><th>Situação</th><th></th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  <h2 style="margin-top:40px">Compradores</h2>
+  <div class="scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Lote</th><th>Ingressos</th></tr></thead><tbody id="buyers"></tbody></table></div>
+  <p class="lead" style="margin-top:14px">Reservados = pagamentos em andamento (liberam sozinhos após 30 min).</p>
+  <button class="btn ghost" id="sair">Sair</button>
+</div></section>
+<script>
+const $ = id => document.getElementById(id);
+const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token = sessionStorage.getItem('tk');
+const api = (u, o = {}) => fetch(u, { ...o, headers: { 'Content-Type': 'application/json', 'x-token': token || '' } });
+
+async function login() {
+  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+  const d = await r.json();
+  if (!r.ok) return $('lerr').textContent = d.error;
+  token = d.token; sessionStorage.setItem('tk', token); $('pw').value = ''; load();
+}
+async function load() {
+  const r = await api('/api/admin/summary');
+  if (!r.ok) { sessionStorage.removeItem('tk'); $('login').hidden = false; $('app').hidden = true; return; }
+  const d = await r.json();
+  $('login').hidden = true; $('app').hidden = false;
+  let v = 0, a = 0, f = 0;
+  $('rows').innerHTML = d.lots.map(l => {
+    v += l.sold; a += l.closed ? 0 : l.available; f += l.sold * l.price;
+    return `<tr><td><b>${esc(l.name)}</b> (${l.total})</td><td>${l.sold}</td><td>${l.reserved}</td><td>${l.available}</td>
+      <td><input type="number" min="1" step="0.01" value="${l.price}" id="p${l.id}"> <button class="btn ghost" data-save="${l.id}">Salvar</button></td>
+      <td><span class="badge ${l.closed ? 'off' : ''}">${l.closed ? 'Encerrado' : 'Aberto'}</span></td>
+      <td><button class="btn ${l.closed ? '' : 'ghost'}" data-toggle="${l.id}" data-closed="${l.closed}">${l.closed ? 'Reabrir' : 'Encerrar lote'}</button></td></tr>`;
+  }).join('');
+  $('sVend').textContent = v; $('sDisp').textContent = a; $('sFat').textContent = brl(f);
+  $('buyers').innerHTML = d.orders.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.email)}</td><td>${esc(o.lot)}</td><td>${esc(o.tickets.join(', '))}</td></tr>`).join('') || '<tr><td colspan="4">Nenhuma venda ainda.</td></tr>';
+}
+document.addEventListener('click', async e => {
+  const s = e.target.dataset.save, t = e.target.dataset.toggle;
+  if (s !== undefined) {
+    const r = await api('/api/admin/lot/' + s, { method: 'POST', body: JSON.stringify({ price: Number($('p' + s).value) }) });
+    if (!r.ok) alert((await r.json()).error); else load();
+  }
+  if (t !== undefined) {
+    const close = e.target.dataset.closed !== 'true';
+    if (close && !confirm('Encerrar este lote? Ninguém poderá comprar nele.')) return;
+    await api('/api/admin/lot/' + t, { method: 'POST', body: JSON.stringify({ closed: close }) }); load();
+  }
+});
+$('entrar').onclick = login;
+$('pw').addEventListener('keydown', e => e.key === 'Enter' && login());
+$('sair').onclick = () => { sessionStorage.removeItem('tk'); location.reload(); };
+if (token) load();
+setInterval(() => token && !$('app').hidden && load(), 15000);
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>irmandadefestcar | Ingressos</title>
+<meta name="description" content="irmandadefestcar - 07 de março de 2027. Mais que uma equipe de carro baixo, uma família.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>irmandadefestcar</h1>
+    <p class="sub">Mais que uma equipe de carro baixo, uma família.</p>
+    <span class="date">07 de março de 2027</span><a class="btn" href="#ingressos">Comprar ingresso</a>
+  </div>
+</header>
+
+<section id="ingressos">
+  <div class="wrap">
+    <h2>Ingressos</h2>
+    <p class="lead">Garanta o seu antes que o lote acabe. Quando um lote esgota, o próximo é liberado.</p>
+    <div class="lots" id="lots" aria-live="polite"><p>Carregando lotes…</p></div>
+  </div>
+</section>
+
+<section class="safe">
+  <div class="wrap safe-grid">
+    <div>
+      <h2>Pagamento 100% seguro</h2>
+      <p>O pagamento é feito no ambiente do <b>Mercado Pago</b>. Nós não recebemos nem guardamos dados do seu cartão.</p>
+      <div class="pay"><span>Pix</span><span>Cartão de crédito</span><span>Cartão de débito</span><span>Saldo Mercado Pago</span><span>Boleto</span></div>
+    </div>
+    <div>
+      <h2>Como funciona</h2>
+      <p>Escolha o lote, informe seu nome, pague no Mercado Pago e volte ao site: seu comprovante com nome e número é gerado na hora.</p>
+      <div class="rules"><b>Importante:</b> sem o comprovante não é possível entrar no evento. <b>Proibida a entrada de menores de 18 anos.</b></div>
+    </div>
+  </div>
+</section>
+
+<footer>© 2027 irmandadefestcar · Mais que uma equipe, uma família.</footer>
+
+<dialog id="dlg">
+  <h2 id="dTitle">Comprar</h2>
+  <p class="lead" id="dInfo"></p>
+  <label for="nome">Nome completo (aparecerá no comprovante)</label>
+  <input id="nome" autocomplete="name" maxlength="80">
+  <label for="email">E-mail</label>
+  <input id="email" type="email" autocomplete="email" maxlength="100">
+  <label for="qtd">Quantidade de ingressos (máx. 10)</label>
+  <input id="qtd" type="number" min="1" max="10" value="1">
+  <p class="total" id="total"></p>
+  <label style="font-weight:500"><input type="checkbox" id="maior" style="width:auto"> Declaro que todos os presentes têm 18 anos ou mais.</label>
+  <p class="err" id="err" role="alert"></p>
+  <div class="row"><button class="btn ghost" id="cancelar" type="button">Cancelar</button><button class="btn" id="pagar" type="button">Pagar com Mercado Pago</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprovante | irmandadefestcar</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero" style="padding:44px 0"><div class="wrap"><h1 style="font-size:clamp(1.8rem,6vw,3rem)">irmandadefestcar</h1></div></header>
+<section><div class="wrap" id="box"><p>Confirmando seu pagamento…</p></div></section>
+<script>
+const q = new URLSearchParams(location.search);
+const order = q.get('order'), pay = q.get('payment_id') || q.get('collection_id');
+const box = document.getElementById('box');
+let tries = 0;
+async function check() {
+  try {
+    const r = await fetch(`/api/order/${encodeURIComponent(order)}` + (pay ? `?payment_id=${encodeURIComponent(pay)}` : ''));
+    const d = await r.json();
+    if (!r.ok) throw 0;
+    if (d.status === 'paid') return show(d);
+    box.innerHTML = '<h2>Pagamento em análise</h2><p class="lead">Assim que o Mercado Pago confirmar (Pix e cartão levam segundos; boleto pode levar até 3 dias úteis), seu comprovante aparece aqui. Guarde este link: <b>' + location.href + '</b></p>';
+    if (++tries < 60) setTimeout(check, 5000);
+  } catch { box.innerHTML = '<h2>Pedido não encontrado</h2><p class="lead">Confira o link ou fale com a equipe.</p>'; }
+}
+function show(d) {
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML = `<div class="noprint"><h2>irmandadefestcar agradece a compra!</h2>
+    <p class="lead">Pagamento aprovado. Apresente o comprovante abaixo (impresso ou na tela) na entrada. Sem ele não é possível entrar. Proibida a entrada de menores de 18 anos.</p>
+    <button class="btn" onclick="print()">Imprimir / salvar em PDF</button></div>` +
+    d.tickets.map((t, i) => `<div class="ticket"><h3>irmandadefestcar</h3><p>Mais que uma equipe de carro baixo, uma família.</p>
+      <p>Nome: <b>${esc(d.name)}</b></p><p>Data: <b>07 de março de 2027</b></p><p>${esc(d.lot)} · ingresso ${i + 1} de ${d.qty}</p>
+      <p>Número do ingresso</p><div class="num">${t}</div><p style="font-size:.8rem">Entrada apenas para maiores de 18 anos.</p></div>`).join('');
+}
+if (!order) box.innerHTML = '<p>Link inválido.</p>'; else check();
+</script>
+</body>
+</html>
+
+:root{--red:#d90429;--red-d:#a80320;--black:#111;--white:#fff;--soft:#f6f4f4;--line:#e8e3e3;--muted:#6b6464}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Poppins',system-ui,sans-serif;color:var(--black);background:var(--white);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.hero{background:var(--black);color:var(--white);padding:72px 0 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:var(--red);opacity:.9;filter:blur(2px)}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(2.2rem,8vw,4.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;text-transform:lowercase}
+.hero p.sub{font-size:1.15rem;max-width:30ch;margin-top:14px;color:#ddd}
+.date{display:inline-block;margin-top:26px;background:var(--white);color:var(--black);font-weight:600;padding:10px 18px;border-radius:999px}
+.hero .btn{margin-left:10px}
+section{padding:52px 0}
+h2{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.lead{color:var(--muted);margin-bottom:26px}
+.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.lot{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--white);display:flex;flex-direction:column;gap:6px;transition:box-shadow .2s}
+.lot:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.lot.promo{border:2px solid var(--red)}
+.lot h3{font-size:1rem;font-weight:600}
+.price{font-size:2.1rem;font-weight:800;letter-spacing:-.03em}
+.price small{font-size:.9rem;font-weight:500;color:var(--muted)}
+.left{font-size:.88rem;color:var(--muted);margin-bottom:10px}
+.tag{align-self:flex-start;font-size:.75rem;font-weight:600;background:var(--red);color:#fff;padding:3px 10px;border-radius:999px}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:600;background:var(--red);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;transition:background .15s}
+.btn:hover{background:var(--red-d)}
+.btn:disabled{background:#cfc9c9;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--black);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+.safe{background:var(--soft)}
+.safe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;align-items:start}
+.pay{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pay span{background:var(--white);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:.9rem;font-weight:500}
+.rules{border-left:4px solid var(--red);padding:4px 0 4px 16px;margin-top:22px}
+footer{background:var(--black);color:#bbb;text-align:center;padding:26px 20px;font-size:.9rem}
+dialog{border:0;border-radius:20px;padding:28px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+label{display:block;font-size:.88rem;font-weight:600;margin:14px 0 5px}
+input{width:100%;font:inherit;padding:11px 13px;border:1px solid #d6d0d0;border-radius:10px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid rgba(217,4,41,.35);outline-offset:1px}
+.total{font-size:1.2rem;font-weight:700;margin:16px 0 4px}
+.err{color:var(--red);font-size:.9rem;min-height:1.3em;margin-top:6px}
+.row{display:flex;gap:10px;margin-top:12px}.row .btn{flex:1}
+/* equipe */
+.panel table{width:100%;border-collapse:collapse;font-size:.92rem}
+.panel th,.panel td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.panel input[type=number]{width:90px;padding:7px}
+.scroll{overflow-x:auto}
+.badge{font-size:.75rem;font-weight:600;padding:3px 10px;border-radius:999px;background:#e7f6ec;color:#146c2e}
+.badge.off{background:#f4dede;color:var(--red-d)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.sum div{background:var(--soft);border-radius:14px;padding:14px}.sum b{display:block;font-size:1.7rem}
+/* comprovante */
+.ticket{border:2px dashed var(--black);border-radius:18px;padding:24px;margin:18px 0;background:var(--white);page-break-inside:avoid}
+.ticket h3{font-size:1.3rem;text-transform:lowercase}
+.ticket .num{font-size:2rem;font-weight:800;color:var(--red);letter-spacing:.02em}
+.ticket p{margin:4px 0}
+@media print{.noprint{display:none!important}body{background:#fff}.hero{background:#fff;color:#000}.hero::after{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const $ = id => document.getElementById(id);
+let lots = [], cur = null;
+
+async function load() {
+  try {
+    lots = await (await fetch('/api/lots')).json();
+    $('lots').innerHTML = lots.map(l => {
+      const off = l.closed || l.available === 0;
+      const msg = l.closed ? 'Lote encerrado' : l.available === 0 ? 'Esgotado' : `${l.available} disponíveis`;
+      return `<article class="lot ${l.id === 0 ? 'promo' : ''}">
+        ${l.id === 0 ? '<span class="tag">Promocional</span>' : ''}
+        <h3>${l.name}</h3><div class="price">${brl(l.price)} <small>/ ingresso</small></div>
+        <div class="left">${msg}</div>
+        <button class="btn" ${off ? 'disabled' : ''} data-id="${l.id}">${off ? 'Indisponível' : 'Comprar'}</button></article>`;
+    }).join('');
+  } catch { $('lots').innerHTML = '<p>Não foi possível carregar os ingressos. Atualize a página.</p>'; }
+}
+$('lots').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  cur = lots.find(l => l.id === Number(b.dataset.id));
+  $('dTitle').textContent = cur.name;
+  $('dInfo').textContent = `${brl(cur.price)} por ingresso · 07/03/2027`;
+  $('err').textContent = ''; upd(); $('dlg').showModal();
+});
+function upd() { const q = Math.max(1, Math.min(10, Number($('qtd').value) || 1)); $('total').textContent = 'Total: ' + brl(q * cur.price); }
+$('qtd').addEventListener('input', upd);
+$('cancelar').onclick = () => $('dlg').close();
+$('pagar').onclick = async () => {
+  const err = $('err'); err.textContent = '';
+  if (!$('maior').checked) return err.textContent = 'Menores de 18 anos não podem entrar no evento.';
+  $('pagar').disabled = true; $('pagar').textContent = 'Aguarde…';
+  try {
+    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('nome').value, email: $('email').value, lotId: cur.id, qty: Number($('qtd').value) }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    location.href = d.url;
+  } catch (e) { err.textContent = e.message || 'Erro ao iniciar o pagamento.'; $('pagar').disabled = false; $('pagar').textContent = 'Pagar com Mercado Pago'; load(); }
+};
+load();
