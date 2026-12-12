@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprovante | irmandadefestcar</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero" style="padding:44px 0"><div class="wrap"><h1 style="font-size:clamp(1.8rem,6vw,3rem)">irmandadefestcar</h1></div></header>
+<section><div class="wrap" id="box"><p>Confirmando seu pagamento…</p></div></section>
+<script>
+const q = new URLSearchParams(location.search);
+const order = q.get('order'), pay = q.get('payment_id') || q.get('collection_id');
+const box = document.getElementById('box');
+let tries = 0;
+async function check() {
+  try {
+    const r = await fetch(`/api/order/${encodeURIComponent(order)}` + (pay ? `?payment_id=${encodeURIComponent(pay)}` : ''));
+    const d = await r.json();
+    if (!r.ok) throw 0;
+    if (d.status === 'paid') return show(d);
+    box.innerHTML = '<h2>Pagamento em análise</h2><p class="lead">Assim que o Mercado Pago confirmar (Pix e cartão levam segundos; boleto pode levar até 3 dias úteis), seu comprovante aparece aqui. Guarde este link: <b>' + location.href + '</b></p>';
+    if (++tries < 60) setTimeout(check, 5000);
+  } catch { box.innerHTML = '<h2>Pedido não encontrado</h2><p class="lead">Confira o link ou fale com a equipe.</p>'; }
+}
+function show(d) {
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML = `<div class="noprint"><h2>irmandadefestcar agradece a compra!</h2>
+    <p class="lead">Pagamento aprovado. Apresente o comprovante abaixo (impresso ou na tela) na entrada. Sem ele não é possível entrar. Proibida a entrada de menores de 18 anos.</p>
+    <button class="btn" onclick="print()">Imprimir / salvar em PDF</button></div>` +
+    d.tickets.map((t, i) => `<div class="ticket"><h3>irmandadefestcar</h3><p>Mais que uma equipe de carro baixo, uma família.</p>
+      <p>Nome: <b>${esc(d.name)}</b></p><p>Data: <b>07 de março de 2027</b></p><p>${esc(d.lot)} · ingresso ${i + 1} de ${d.qty}</p>
+      <p>Número do ingresso</p><div class="num">${t}</div><p style="font-size:.8rem">Entrada apenas para maiores de 18 anos.</p></div>`).join('');
+}
+if (!order) box.innerHTML = '<p>Link inválido.</p>'; else check();
+</script>
+</body>
+</html>
