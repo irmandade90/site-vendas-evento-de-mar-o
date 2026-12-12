@@ -1,0 +1,59 @@
+:root{--red:#d90429;--red-d:#a80320;--black:#111;--white:#fff;--soft:#f6f4f4;--line:#e8e3e3;--muted:#6b6464}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Poppins',system-ui,sans-serif;color:var(--black);background:var(--white);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.hero{background:var(--black);color:var(--white);padding:72px 0 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:var(--red);opacity:.9;filter:blur(2px)}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(2.2rem,8vw,4.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;text-transform:lowercase}
+.hero p.sub{font-size:1.15rem;max-width:30ch;margin-top:14px;color:#ddd}
+.date{display:inline-block;margin-top:26px;background:var(--white);color:var(--black);font-weight:600;padding:10px 18px;border-radius:999px}
+.hero .btn{margin-left:10px}
+section{padding:52px 0}
+h2{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.lead{color:var(--muted);margin-bottom:26px}
+.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.lot{border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--white);display:flex;flex-direction:column;gap:6px;transition:box-shadow .2s}
+.lot:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.lot.promo{border:2px solid var(--red)}
+.lot h3{font-size:1rem;font-weight:600}
+.price{font-size:2.1rem;font-weight:800;letter-spacing:-.03em}
+.price small{font-size:.9rem;font-weight:500;color:var(--muted)}
+.left{font-size:.88rem;color:var(--muted);margin-bottom:10px}
+.tag{align-self:flex-start;font-size:.75rem;font-weight:600;background:var(--red);color:#fff;padding:3px 10px;border-radius:999px}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:600;background:var(--red);color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;transition:background .15s}
+.btn:hover{background:var(--red-d)}
+.btn:disabled{background:#cfc9c9;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--black);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+.safe{background:var(--soft)}
+.safe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;align-items:start}
+.pay{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pay span{background:var(--white);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:.9rem;font-weight:500}
+.rules{border-left:4px solid var(--red);padding:4px 0 4px 16px;margin-top:22px}
+footer{background:var(--black);color:#bbb;text-align:center;padding:26px 20px;font-size:.9rem}
+dialog{border:0;border-radius:20px;padding:28px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+label{display:block;font-size:.88rem;font-weight:600;margin:14px 0 5px}
+input{width:100%;font:inherit;padding:11px 13px;border:1px solid #d6d0d0;border-radius:10px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid rgba(217,4,41,.35);outline-offset:1px}
+.total{font-size:1.2rem;font-weight:700;margin:16px 0 4px}
+.err{color:var(--red);font-size:.9rem;min-height:1.3em;margin-top:6px}
+.row{display:flex;gap:10px;margin-top:12px}.row .btn{flex:1}
+/* equipe */
+.panel table{width:100%;border-collapse:collapse;font-size:.92rem}
+.panel th,.panel td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.panel input[type=number]{width:90px;padding:7px}
+.scroll{overflow-x:auto}
+.badge{font-size:.75rem;font-weight:600;padding:3px 10px;border-radius:999px;background:#e7f6ec;color:#146c2e}
+.badge.off{background:#f4dede;color:var(--red-d)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.sum div{background:var(--soft);border-radius:14px;padding:14px}.sum b{display:block;font-size:1.7rem}
+/* comprovante */
+.ticket{border:2px dashed var(--black);border-radius:18px;padding:24px;margin:18px 0;background:var(--white);page-break-inside:avoid}
+.ticket h3{font-size:1.3rem;text-transform:lowercase}
+.ticket .num{font-size:2rem;font-weight:800;color:var(--red);letter-spacing:.02em}
+.ticket p{margin:4px 0}
+@media print{.noprint{display:none!important}body{background:#fff}.hero{background:#fff;color:#000}.hero::after{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

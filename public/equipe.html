@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Equipe | irmandadefestcar</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="login"><div class="wrap" style="max-width:380px">
+  <h2>Área da equipe</h2><p class="lead">Digite a senha de acesso.</p>
+  <label for="pw">Senha</label><input id="pw" type="password" autocomplete="current-password">
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="btn" id="entrar" style="width:100%">Entrar</button>
+</div></section>
+
+<section id="app" class="panel" hidden><div class="wrap">
+  <h2>Controle de ingressos</h2>
+  <div class="sum"><div><b id="sVend">0</b>vendidos</div><div><b id="sDisp">0</b>disponíveis</div><div><b id="sFat">R$ 0</b>arrecadado</div></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Lote</th><th>Vendidos</th><th>Reservados</th><th>Disponíveis</th><th>Valor (R$)</th><th>Situação</th><th></th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  <h2 style="margin-top:40px">Compradores</h2>
+  <div class="scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Lote</th><th>Ingressos</th></tr></thead><tbody id="buyers"></tbody></table></div>
+  <p class="lead" style="margin-top:14px">Reservados = pagamentos em andamento (liberam sozinhos após 30 min).</p>
+  <button class="btn ghost" id="sair">Sair</button>
+</div></section>
+<script>
+const $ = id => document.getElementById(id);
+const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token = sessionStorage.getItem('tk');
+const api = (u, o = {}) => fetch(u, { ...o, headers: { 'Content-Type': 'application/json', 'x-token': token || '' } });
+
+async function login() {
+  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+  const d = await r.json();
+  if (!r.ok) return $('lerr').textContent = d.error;
+  token = d.token; sessionStorage.setItem('tk', token); $('pw').value = ''; load();
+}
+async function load() {
+  const r = await api('/api/admin/summary');
+  if (!r.ok) { sessionStorage.removeItem('tk'); $('login').hidden = false; $('app').hidden = true; return; }
+  const d = await r.json();
+  $('login').hidden = true; $('app').hidden = false;
+  let v = 0, a = 0, f = 0;
+  $('rows').innerHTML = d.lots.map(l => {
+    v += l.sold; a += l.closed ? 0 : l.available; f += l.sold * l.price;
+    return `<tr><td><b>${esc(l.name)}</b> (${l.total})</td><td>${l.sold}</td><td>${l.reserved}</td><td>${l.available}</td>
+      <td><input type="number" min="1" step="0.01" value="${l.price}" id="p${l.id}"> <button class="btn ghost" data-save="${l.id}">Salvar</button></td>
+      <td><span class="badge ${l.closed ? 'off' : ''}">${l.closed ? 'Encerrado' : 'Aberto'}</span></td>
+      <td><button class="btn ${l.closed ? '' : 'ghost'}" data-toggle="${l.id}" data-closed="${l.closed}">${l.closed ? 'Reabrir' : 'Encerrar lote'}</button></td></tr>`;
+  }).join('');
+  $('sVend').textContent = v; $('sDisp').textContent = a; $('sFat').textContent = brl(f);
+  $('buyers').innerHTML = d.orders.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.email)}</td><td>${esc(o.lot)}</td><td>${esc(o.tickets.join(', '))}</td></tr>`).join('') || '<tr><td colspan="4">Nenhuma venda ainda.</td></tr>';
+}
+document.addEventListener('click', async e => {
+  const s = e.target.dataset.save, t = e.target.dataset.toggle;
+  if (s !== undefined) {
+    const r = await api('/api/admin/lot/' + s, { method: 'POST', body: JSON.stringify({ price: Number($('p' + s).value) }) });
+    if (!r.ok) alert((await r.json()).error); else load();
+  }
+  if (t !== undefined) {
+    const close = e.target.dataset.closed !== 'true';
+    if (close && !confirm('Encerrar este lote? Ninguém poderá comprar nele.')) return;
+    await api('/api/admin/lot/' + t, { method: 'POST', body: JSON.stringify({ closed: close }) }); load();
+  }
+});
+$('entrar').onclick = login;
+$('pw').addEventListener('keydown', e => e.key === 'Enter' && login());
+$('sair').onclick = () => { sessionStorage.removeItem('tk'); location.reload(); };
+if (token) load();
+setInterval(() => token && !$('app').hidden && load(), 15000);
+</script>
+</body>
+</html>

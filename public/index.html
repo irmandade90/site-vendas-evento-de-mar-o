@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>irmandadefestcar | Ingressos</title>
+<meta name="description" content="irmandadefestcar - 07 de março de 2027. Mais que uma equipe de carro baixo, uma família.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>irmandadefestcar</h1>
+    <p class="sub">Mais que uma equipe de carro baixo, uma família.</p>
+    <span class="date">07 de março de 2027</span><a class="btn" href="#ingressos">Comprar ingresso</a>
+  </div>
+</header>
+
+<section id="ingressos">
+  <div class="wrap">
+    <h2>Ingressos</h2>
+    <p class="lead">Garanta o seu antes que o lote acabe. Quando um lote esgota, o próximo é liberado.</p>
+    <div class="lots" id="lots" aria-live="polite"><p>Carregando lotes…</p></div>
+  </div>
+</section>
+
+<section class="safe">
+  <div class="wrap safe-grid">
+    <div>
+      <h2>Pagamento 100% seguro</h2>
+      <p>O pagamento é feito no ambiente do <b>Mercado Pago</b>. Nós não recebemos nem guardamos dados do seu cartão.</p>
+      <div class="pay"><span>Pix</span><span>Cartão de crédito</span><span>Cartão de débito</span><span>Saldo Mercado Pago</span><span>Boleto</span></div>
+    </div>
+    <div>
+      <h2>Como funciona</h2>
+      <p>Escolha o lote, informe seu nome, pague no Mercado Pago e volte ao site: seu comprovante com nome e número é gerado na hora.</p>
+      <div class="rules"><b>Importante:</b> sem o comprovante não é possível entrar no evento. <b>Proibida a entrada de menores de 18 anos.</b></div>
+    </div>
+  </div>
+</section>
+
+<footer>© 2027 irmandadefestcar · Mais que uma equipe, uma família.</footer>
+
+<dialog id="dlg">
+  <h2 id="dTitle">Comprar</h2>
+  <p class="lead" id="dInfo"></p>
+  <label for="nome">Nome completo (aparecerá no comprovante)</label>
+  <input id="nome" autocomplete="name" maxlength="80">
+  <label for="email">E-mail</label>
+  <input id="email" type="email" autocomplete="email" maxlength="100">
+  <label for="qtd">Quantidade de ingressos (máx. 10)</label>
+  <input id="qtd" type="number" min="1" max="10" value="1">
+  <p class="total" id="total"></p>
+  <label style="font-weight:500"><input type="checkbox" id="maior" style="width:auto"> Declaro que todos os presentes têm 18 anos ou mais.</label>
+  <p class="err" id="err" role="alert"></p>
+  <div class="row"><button class="btn ghost" id="cancelar" type="button">Cancelar</button><button class="btn" id="pagar" type="button">Pagar com Mercado Pago</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
